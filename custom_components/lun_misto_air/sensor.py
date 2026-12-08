@@ -14,7 +14,6 @@ from homeassistant.const import (
     ATTR_LONGITUDE,
     PERCENTAGE,
     EntityCategory,
-    UnitOfDensity,
     UnitOfPressure,
     UnitOfTemperature,
 )
@@ -37,6 +36,15 @@ from .const import (
 from .coordinator import LUNMistoAirCoordinator
 from .data import LUNMistoAirConfigEntry
 from .entity import LUNMistoAirEntity
+
+try:
+    from homeassistant.const import UnitOfDensity
+except ImportError:  # Older Home Assistant versions export the constant directly.
+    from homeassistant.const import (
+        CONCENTRATION_MICROGRAMS_PER_CUBIC_METER as MICROGRAMS_PER_CUBIC_METER,
+    )
+else:
+    MICROGRAMS_PER_CUBIC_METER = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
 
 LOGGER = logging.getLogger(__name__)
 
@@ -79,7 +87,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM25,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm25,
         available_fn=lambda station: station.avg_pm25 is not None,
     ),
@@ -89,7 +97,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM10,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm100,
         available_fn=lambda station: station.avg_pm100 is not None,
     ),
@@ -99,7 +107,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM1,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm10,
         available_fn=lambda station: station.avg_pm10 is not None,
     ),
