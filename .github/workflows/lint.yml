@@ -6,11 +6,13 @@ on:
       - "**.py"
       - pyproject.toml
       - uv.lock
+      - .github/workflows/lint.yml
   pull_request:
     paths:
       - "**.py"
       - pyproject.toml
       - uv.lock
+      - .github/workflows/lint.yml
 
 jobs:
   python:
@@ -23,7 +25,7 @@ jobs:
       - name: 🐍 Set up Python
         uses: actions/setup-python@v7
         with:
-          python-version: "3.x"
+          python-version: "3.14"
 
       - name: 📦 Install uv
         uses: astral-sh/setup-uv@v7
@@ -35,3 +37,7 @@ jobs:
 
       - name: ⚙️ Lint
         run: uv run pre-commit run --all-files
+
+      - name: Station regression tests
+        if: ${{ hashFiles('tests/test_*.py') != '' }}
+        run: uv run --locked python -m unittest discover -v
