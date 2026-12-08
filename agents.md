@@ -66,6 +66,7 @@ This pattern keeps setup logic centralized, avoids globals, and makes platform c
 - The root `.python-version` selects Python for local tooling and GitHub Actions.
 - Python deps defined in `pyproject.toml`, locked in `uv.lock`; manage env with `uv`.
 - CI (`lint.yml`, `validate.yml`) installs uv via `astral-sh/setup-uv` and runs tools with `uv run`.
+- `lint.yml` runs the test suite after linting. Use `uv run pytest tests` locally.
 - Use `scripts/bootstrap` for fresh setup (installs uv via pipx if missing, syncs deps, installs pre-commit).
 - Prefer running tooling via `uv run <tool>` to match the locked environment.
 
