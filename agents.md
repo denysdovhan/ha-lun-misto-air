@@ -64,6 +64,7 @@ This pattern keeps setup logic centralized, avoids globals, and makes platform c
 
 - Python deps defined in `pyproject.toml`, locked in `uv.lock`; manage env with `uv`.
 - CI (`lint.yml`, `validate.yml`) installs uv via `astral-sh/setup-uv` and runs tools with `uv run`.
+- Lint uses Python 3.14 for compatibility with the locked dependencies and runs when its workflow changes. Run regression tests with `uv run --locked python -m unittest discover -v`.
 - Use `scripts/bootstrap` for fresh setup (installs uv via pipx if missing, syncs deps, installs pre-commit).
 - Prefer running tooling via `uv run <tool>` to match the locked environment.
 
