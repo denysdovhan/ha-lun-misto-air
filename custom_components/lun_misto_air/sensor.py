@@ -14,7 +14,6 @@ from homeassistant.const import (
     ATTR_LONGITUDE,
     PERCENTAGE,
     EntityCategory,
-    UnitOfDensity,
     UnitOfPressure,
     UnitOfTemperature,
 )
@@ -37,6 +36,15 @@ from .const import (
 from .coordinator import LUNMistoAirCoordinator
 from .data import LUNMistoAirConfigEntry
 from .entity import LUNMistoAirEntity
+
+try:
+    from homeassistant.const import UnitOfDensity
+except ImportError:  # Older Home Assistant versions export the constant directly.
+    from homeassistant.const import (
+        CONCENTRATION_MICROGRAMS_PER_CUBIC_METER as MICROGRAMS_PER_CUBIC_METER,
+    )
+else:
+    MICROGRAMS_PER_CUBIC_METER = UnitOfDensity.MICROGRAMS_PER_CUBIC_METER
 
 LOGGER = logging.getLogger(__name__)
 
@@ -79,7 +87,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM25,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm25,
         available_fn=lambda station: station.avg_pm25 is not None,
     ),
@@ -89,7 +97,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM10,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm100,
         available_fn=lambda station: station.avg_pm100 is not None,
     ),
@@ -99,7 +107,7 @@ SENSOR_TYPES: tuple[LUNMistoAirSensorDescription, ...] = (
         device_class=SensorDeviceClass.PM1,
         state_class=SensorStateClass.MEASUREMENT,
         suggested_display_precision=SUGGESTED_PRECISION,
-        native_unit_of_measurement=UnitOfDensity.MICROGRAMS_PER_CUBIC_METER,
+        native_unit_of_measurement=MICROGRAMS_PER_CUBIC_METER,
         value_fn=lambda station: station.avg_pm10,
         available_fn=lambda station: station.avg_pm10 is not None,
     ),
@@ -188,20 +196,32 @@ class LUNMistoAirSensor(LUNMistoAirEntity, SensorEntity):
     @property
     def extra_state_attributes(self) -> dict:
         """Return the extra state attributes."""
+        station = self.coordinator.data
+        if station is None:
+            return {}
         return {
-            ATTR_STATION_NAME: self.coordinator.data.name,
-            ATTR_CITY: self.coordinator.data.city.capitalize(),
-            ATTR_UPDATED: self.coordinator.data.updated,
-            ATTR_LATITUDE: self.coordinator.data.latitude,
-            ATTR_LONGITUDE: self.coordinator.data.longitude,
+            ATTR_STATION_NAME: station.name,
+            ATTR_CITY: station.city.capitalize(),
+            ATTR_UPDATED: station.updated,
+            ATTR_LATITUDE: station.latitude,
+            ATTR_LONGITUDE: station.longitude,
         }
 
     @property
     def available(self) -> bool:
         """Check if entity is available."""
-        return self.entity_description.available_fn(self.coordinator.data)
+        # Go unavailable when the station disappears instead of keeping stale data
+        station = self.coordinator.data
+        return (
+            super().available
+            and station is not None
+            and self.entity_description.available_fn(station)
+        )
 
     @property
     def native_value(self) -> StateType:
         """Return the state of the sensor."""
-        return self.entity_description.value_fn(self.coordinator.data)
+        station = self.coordinator.data
+        if station is None:
+            return None
+        return self.entity_description.value_fn(station)
